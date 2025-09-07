@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # Microservicio de datos de Spotify
+  spotify-data-service:
+    build: .
+    ports:
+      - "8001:8000"  # Expone el servicio en el puerto 8001 del host
+    volumes:
+      - ./app:/app  # Sincroniza el código local con el contenedor para desarrollo
+    env_file:
+      - .env
+    depends_on:
+      - mongo-db
+    networks:
+      - game_network
+
+  # Base de datos MongoDB para perfiles e historiales
+  mongo-db:
+    image: mongo:latest
+    container_name: mongodb_guess_listener
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - game_network
+
+  # Base de datos PostgreSQL para partidas y scores
+  postgres-db:
+    image: postgres:15
+    container_name: postgres_guess_listener
+    ports:
+      - "5433:5432" # Usa el puerto 5433 para no chocar con instalaciones locales
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - game_network
+
+  # Base de datos en memoria Redis para salas y leaderboards
+  redis-db:
+    image: redis:7
+    container_name: redis_guess_listener
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - game_network
+
+networks:
+  game_network:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  postgres_data:
+  redis_data:
